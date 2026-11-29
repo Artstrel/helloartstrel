@@ -269,7 +269,7 @@ const ContactSlide = withViewportSlide(
       titleLine1: "GOT A TASK?",
       titleLine2: "LET’S BREAK IT DOWN!",
       web3formsAccessKey: (import.meta.env.VITE_WEB3FORMS_ACCESS_KEY as string) || "",
-      hcaptchaSiteKey: "50b2fe65-b00b-4b9e-ad62-3ba471098be2",
+      hcaptchaSiteKey: (import.meta.env.VITE_HCAPTCHA_SITE_KEY as string) || "",
       enableHCaptcha: true,
       hcaptchaTheme: "dark",
       headingFont: {

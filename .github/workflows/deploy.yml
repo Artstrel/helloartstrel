@@ -32,7 +32,8 @@ jobs:
 
       - name: Build
         env:
-          VITE_WEB3FORMS_ACCESS_KEY: ${{ vars.VITE_WEB3FORMS_ACCESS_KEY }}
+          VITE_WEB3FORMS_ACCESS_KEY: ${{ secrets.VITE_WEB3FORMS_ACCESS_KEY || vars.VITE_WEB3FORMS_ACCESS_KEY }}
+          VITE_HCAPTCHA_SITE_KEY: ${{ secrets.VITE_HCAPTCHA_SITE_KEY || vars.VITE_HCAPTCHA_SITE_KEY }}
         run: npm run build
 
       - name: Setup Pages

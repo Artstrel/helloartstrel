@@ -116,7 +116,6 @@ type FormPhase =
     | "delivered"
 
 const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit"
-const WEB3FORMS_FREE_HCAPTCHA_KEY = "50b2fe65-b00b-4b9e-ad62-3ba471098be2"
 const HCAPTCHA_SCRIPT_SRC = "https://js.hcaptcha.com/1/api.js?render=explicit"
 const HCAPTCHA_BASE_WIDTH = 303
 const HCAPTCHA_BASE_HEIGHT = 78
@@ -244,7 +243,7 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
         emailFromName = "Portfolio Contact Form",
 
         enableHCaptcha = true,
-        hcaptchaSiteKey = WEB3FORMS_FREE_HCAPTCHA_KEY,
+        hcaptchaSiteKey = (import.meta.env.VITE_HCAPTCHA_SITE_KEY as string) || "",
         hcaptchaTheme = "dark",
         minFillTimeSec = 3,
         cooldownSec = 60,
@@ -420,7 +419,8 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
         }
     }, [])
 
-    const showCaptcha = enableHCaptcha && phase !== "delivered"
+    const hasCaptchaKey = Boolean(hcaptchaSiteKey.trim())
+    const showCaptcha = enableHCaptcha && hasCaptchaKey && phase !== "delivered"
 
     // Масштабирование hCaptcha 1:1 к ширине полей формы только в мобильной версии
     React.useEffect(() => {
@@ -446,8 +446,7 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
         }
 
         const container = hcaptchaContainerRef.current
-        const resolvedSiteKey =
-            hcaptchaSiteKey.trim() || WEB3FORMS_FREE_HCAPTCHA_KEY
+        const resolvedSiteKey = hcaptchaSiteKey.trim()
         if (!container || !resolvedSiteKey) return
 
         let cancelled = false
@@ -724,7 +723,7 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
         }
 
         // 5. Проверка hCaptcha токена
-        if (enableHCaptcha && !captchaToken) {
+        if (enableHCaptcha && hasCaptchaKey && !captchaToken) {
             setSubmitError("Please complete the human verification check.")
             return
         }
@@ -752,7 +751,7 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
                 botcheck: false,
             }
 
-            if (enableHCaptcha && captchaToken) {
+            if (enableHCaptcha && hasCaptchaKey && captchaToken) {
                 payload["h-captcha-response"] = captchaToken
             }
 
@@ -785,7 +784,7 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
                     : "Failed to send request. Try again."
             console.error("[DesignTaskForm] Web3Forms submission failed:", err)
             setSubmitError(message)
-            if (enableHCaptcha) resetHCaptcha()
+            if (enableHCaptcha && hasCaptchaKey) resetHCaptcha()
             setPhase("idle")
         }
     }
