@@ -309,15 +309,6 @@ function handleAnchorNavigation(
     e.preventDefault()
     markAnchorNavigation(1400)
 
-    const nextHash = `#${hashId}`
-    if (window.location.hash !== nextHash) {
-        try {
-            window.history.pushState(null, "", nextHash)
-        } catch {
-            // Ignore SecurityError in sandboxed iframes
-        }
-    }
-
     const target = findAnchorTarget(hashId)
     if (target) {
         if (options.scrollOffset !== 0) {

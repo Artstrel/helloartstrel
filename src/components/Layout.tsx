@@ -31,6 +31,17 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
         const target = document.getElementById(id)
         if (target) {
           target.scrollIntoView({ behavior: "smooth", block: "start" })
+          if (window.location.hash) {
+            try {
+              window.history.replaceState(
+                null,
+                "",
+                window.location.pathname + window.location.search
+              )
+            } catch {
+              // Ignore SecurityError in sandboxed iframes
+            }
+          }
           return true
         }
         return false

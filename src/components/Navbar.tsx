@@ -811,15 +811,6 @@ export default function IndexNav(props: Props) {
             const behavior: ScrollBehavior =
                 smoothScroll && !prefersReducedMotion ? "smooth" : "auto"
 
-            const nextHash = `#${hashId}`
-            if (window.location.hash !== nextHash) {
-                try {
-                    window.history.pushState(null, "", nextHash)
-                } catch {
-                    // Ignore SecurityError in sandboxed iframes
-                }
-            }
-
             if (scrollRafRef.current !== null) {
                 window.cancelAnimationFrame(scrollRafRef.current)
             }
