@@ -1,0 +1,107 @@
+/* Design System Tokens — Obsidian Graphite Palette & Editorial Typography Scale */
+:root {
+  /* Raw 10-step Palette (5-step Obsidian Dark + 5-step Neutral-Cool Light Ink) */
+  --palette-950: #050506;
+  --palette-900: #191B1C;
+  --palette-800: #222527;
+  --palette-700: #272A2C;
+  --palette-600: #313537;
+  --palette-500: #686E73;
+  --palette-400: #9BA1A6;
+  --palette-300: #B8BEC3;
+  --palette-200: #D5D9DC;
+  --palette-100: #F2F4F5;
+
+  /* Semantic Palette — Surfaces */
+  --color-bg-deep: var(--palette-950);
+  --color-bg-dark: var(--palette-950);
+  --color-bg-card: var(--palette-900);
+  --color-bg-elevated: var(--palette-800);
+  --color-bg-surface: rgba(25, 27, 28, 0.72);
+  --color-bg-input: var(--palette-900);
+  --color-bg-light: var(--palette-100);
+  --color-bg-light-alt: var(--palette-200);
+  --color-bg-light-subtle: var(--palette-300);
+
+  /* Semantic Palette — Inks */
+  --color-ink-dark: var(--palette-950);
+  --color-ink-charcoal: var(--palette-900);
+  --color-ink-muted-light: var(--palette-600);
+  --color-ink-light: var(--palette-100);
+  --color-ink-light-secondary: var(--palette-200);
+  --color-ink-soft: var(--palette-300);
+  --color-ink-muted: var(--palette-400);
+  --color-ink-subtle: var(--palette-500);
+
+  /* Semantic Palette — Accents & Borders */
+  --color-accent: var(--palette-200);
+  --color-accent-strong: var(--palette-100);
+  --color-border-dark: rgba(242, 244, 245, 0.14);
+  --color-border-dark-strong: var(--palette-600);
+  --color-border-light: var(--palette-300);
+
+  /* Legacy Framer token aliases mapped to new palette */
+  --token-8149c4de-e64b-4362-af7e-8f45c77a1fbf: var(--palette-100);
+  --token-abafdb2f-7997-4f58-bf9e-86824d797726: var(--palette-950);
+  --token-b64504a9-a2ec-403d-ac3e-68e39f964f21: var(--palette-900);
+  --token-febfd675-f352-483a-8623-de7dbdcf7154: var(--palette-400);
+
+  /* Font Families: JetBrains Mono for headings, Mluvka for body text */
+  --font-heading: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-heading);
+  --font-body: "Mluvka", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-body);
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Typography Scale — Desktop */
+  --type-display-size: 4rem;        /* 64px */
+  --type-display-lh: 1.05;
+  --type-h1-size: 3rem;             /* 48px */
+  --type-h1-lh: 1.10;
+  --type-h2-size: 2.25rem;          /* 36px */
+  --type-h2-lh: 1.15;
+  --type-h3-size: 1.5rem;           /* 24px */
+  --type-h3-lh: 1.25;
+  --type-h4-size: 1.25rem;          /* 20px */
+  --type-h4-lh: 1.30;
+  --type-body-lg-size: 1.25rem;     /* 20px */
+  --type-body-lg-lh: 1.45;
+  --type-body-size: 1rem;           /* 16px */
+  --type-body-lh: 1.55;
+  --type-ui-label-size: 0.875rem;   /* 14px */
+  --type-ui-label-lh: 1.40;
+  --type-caption-size: 0.75rem;     /* 12px */
+  --type-caption-lh: 1.35;
+
+  /* Layout */
+  --container-max: 1440px;
+  --gutter-desktop: 64px;
+  --gutter-tablet: 64px;
+  --gutter-mobile: 32px;
+  --nav-height: 72px;
+  --reading-measure: 68ch;
+}
+
+@media (max-width: 768px) {
+  :root {
+    /* Typography Scale — Mobile */
+    --type-display-size: 2.5rem;    /* 40px */
+    --type-display-lh: 1.10;
+    --type-h1-size: 2rem;           /* 32px */
+    --type-h1-lh: 1.15;
+    --type-h2-size: 1.5rem;         /* 24px */
+    --type-h2-lh: 1.20;
+    --type-h3-size: 1.25rem;        /* 20px */
+    --type-h3-lh: 1.25;
+    --type-h4-size: 1.125rem;       /* 18px */
+    --type-h4-lh: 1.30;
+    --type-body-lg-size: 1.125rem;  /* 18px */
+    --type-body-lg-lh: 1.45;
+    --type-body-size: 1rem;         /* 16px */
+    --type-body-lh: 1.55;
+    --type-ui-label-size: 0.875rem; /* 14px */
+    --type-ui-label-lh: 1.40;
+    --type-caption-size: 0.75rem;   /* 12px */
+    --type-caption-lh: 1.35;
+  }
+}
