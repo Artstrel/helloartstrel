@@ -139,6 +139,7 @@ export const Case2Page: React.FC = () => {
         <div className="case-hero-media">
           <ParallaxImage
             bare
+            priority
             src={assetUrl("assets/vLS9MvWGSsKSRoaiWjH2yvX0jDA.png")}
             alt="Happy Senior mobile ecosystem overview"
             mobileSrc={assetUrl("assets/49xjIQQFoKm9DxzMBbOkDICFK0.png")}

@@ -1,6 +1,8 @@
 import * as React from "react"
 import { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { useNavigate } from "react-router-dom"
+import { withBasePath, stripBasePath } from "../data/assetManifest"
+import { markAnchorNavigation } from "./Override"
 import { COLORS } from "../styles/palette"
 /**
 - INDEX NAV (100% TRANSPARENT CLOSED NAV + WCAG ADAPTIVE INVERSION)
@@ -98,14 +100,14 @@ function resolveMenuItemHref(item: MenuItem): string {
     const cleanAnchor = normalizeAnchorId(item.anchor)
 
     if (!rawHref && !cleanAnchor) return "#"
-    if (!cleanAnchor) return rawHref
+    if (!cleanAnchor) return withBasePath(rawHref)
 
     if (!rawHref || rawHref === "#") {
         return `#${cleanAnchor}`
     }
 
     const baseHref = rawHref.split("#")[0]
-    return `${baseHref}#${cleanAnchor}`
+    return withBasePath(`${baseHref}#${cleanAnchor}`)
 }
 
 function findAnchorTarget(hashId: string): HTMLElement | null {
@@ -389,7 +391,7 @@ export default function IndexNav(props: Props) {
     const safeOverlayColor =
         overlayColor && overlayColor.trim() ? overlayColor : COLORS.bgDeep
     const navigate = useNavigate()
-    const resolvedLogoHref = (logoHref || "").trim() || "/"
+    const resolvedLogoHref = withBasePath((logoHref || "").trim() || "/")
 
     const isStaticRender = false
     const isCanvas = false
@@ -452,6 +454,28 @@ export default function IndexNav(props: Props) {
         }
     }, [initiallyOpen, isCanvas, isStaticRender])
 
+    const contrastCentersRef = useRef<{
+        logo: { x: number; y: number } | null
+        burger: { x: number; y: number } | null
+    }>({ logo: null, burger: null })
+
+    const refreshContrastCenters = useCallback(() => {
+        if (logoRef.current) {
+            const rect = logoRef.current.getBoundingClientRect()
+            contrastCentersRef.current.logo = {
+                x: rect.left + rect.width * 0.5,
+                y: rect.top + rect.height * 0.5,
+            }
+        }
+        if (burgerRef.current) {
+            const rect = burgerRef.current.getBoundingClientRect()
+            contrastCentersRef.current.burger = {
+                x: rect.left + rect.width * 0.5,
+                y: rect.top + rect.height * 0.5,
+            }
+        }
+    }, [])
+
     const updateContrast = useCallback(() => {
         if (typeof window === "undefined" || !hostRef.current) return
 
@@ -481,13 +505,13 @@ export default function IndexNav(props: Props) {
             return
         }
 
-        if (logoRef.current) {
-            const rect = logoRef.current.getBoundingClientRect()
-            const bg = sampleBackgroundAtPoint(
-                rect.left + rect.width * 0.5,
-                rect.top + rect.height * 0.5,
-                host
-            )
+        if (!contrastCentersRef.current.logo || !contrastCentersRef.current.burger) {
+            refreshContrastCenters()
+        }
+
+        const logoCenter = contrastCentersRef.current.logo
+        if (logoCenter) {
+            const bg = sampleBackgroundAtPoint(logoCenter.x, logoCenter.y, host)
             setActiveLogoColor(
                 getWcagBestContrastColor(
                     bg.r,
@@ -501,11 +525,11 @@ export default function IndexNav(props: Props) {
             )
         }
 
-        if (burgerRef.current) {
-            const rect = burgerRef.current.getBoundingClientRect()
+        const burgerCenter = contrastCentersRef.current.burger
+        if (burgerCenter) {
             const bg = sampleBackgroundAtPoint(
-                rect.left + rect.width * 0.5,
-                rect.top + rect.height * 0.5,
+                burgerCenter.x,
+                burgerCenter.y,
                 host
             )
             setActiveBurgerColor(
@@ -520,26 +544,27 @@ export default function IndexNav(props: Props) {
                 )
             )
         }
-    }, [isOpen, safeOverlayColor, lightColor, darkColor])
+    }, [isOpen, safeOverlayColor, lightColor, darkColor, refreshContrastCenters])
 
     // Throttled contrast updates on scroll/resize (disabled while menu is open)
     useEffect(() => {
         if (isStaticRender || typeof window === "undefined") return
 
+        refreshContrastCenters()
         updateContrast()
         if (isOpen) return
 
         let lastRun = 0
         let trailingTimer: number | null = null
         let rafId = 0
-        const THROTTLE_MS = 100
+        const THROTTLE_MS = 120
 
         const runSample = () => {
             lastRun = performance.now()
             rafId = window.requestAnimationFrame(updateContrast)
         }
 
-        const onScrollOrResize = () => {
+        const onScroll = () => {
             const now = performance.now()
             const remaining = THROTTLE_MS - (now - lastRun)
 
@@ -557,16 +582,21 @@ export default function IndexNav(props: Props) {
             }
         }
 
-        window.addEventListener("scroll", onScrollOrResize, { passive: true })
-        window.addEventListener("resize", onScrollOrResize, { passive: true })
+        const onResize = () => {
+            refreshContrastCenters()
+            onScroll()
+        }
+
+        window.addEventListener("scroll", onScroll, { passive: true })
+        window.addEventListener("resize", onResize, { passive: true })
 
         return () => {
-            window.removeEventListener("scroll", onScrollOrResize)
-            window.removeEventListener("resize", onScrollOrResize)
+            window.removeEventListener("scroll", onScroll)
+            window.removeEventListener("resize", onResize)
             if (trailingTimer !== null) window.clearTimeout(trailingTimer)
             if (rafId) window.cancelAnimationFrame(rafId)
         }
-    }, [updateContrast, isStaticRender, isOpen])
+    }, [updateContrast, refreshContrastCenters, isStaticRender, isOpen])
 
     // MediaQuery listener instead of continuous resize listener
     useEffect(() => {
@@ -700,7 +730,11 @@ export default function IndexNav(props: Props) {
             if (isSameOrigin) {
                 e.preventDefault()
                 closeMenu()
-                navigate(parsedUrl.pathname + parsedUrl.search + parsedUrl.hash)
+                navigate(
+                    stripBasePath(parsedUrl.pathname) +
+                        parsedUrl.search +
+                        parsedUrl.hash
+                )
                 return
             }
 
@@ -756,7 +790,11 @@ export default function IndexNav(props: Props) {
                 if (isSameOrigin) {
                     e.preventDefault()
                     closeMenu()
-                    navigate(parsedUrl.pathname + parsedUrl.search + parsedUrl.hash)
+                    navigate(
+                        stripBasePath(parsedUrl.pathname) +
+                            parsedUrl.search +
+                            parsedUrl.hash
+                    )
                     return
                 }
                 closeMenu()
@@ -765,6 +803,7 @@ export default function IndexNav(props: Props) {
 
             e.preventDefault()
             closeMenu()
+            markAnchorNavigation(1400)
 
             const prefersReducedMotion = window.matchMedia(
                 "(prefers-reduced-motion: reduce)"

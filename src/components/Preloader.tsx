@@ -1,5 +1,5 @@
 import React, { useMemo } from "react"
-import { usePreloader } from "../context/PreloaderContext"
+import { usePreloader, usePreloaderProgress } from "../context/PreloaderContext"
 
 // High-density 11x17 dot-matrix glyphs (2-dot stroke weight) for 0-9 and %
 const GLYPHS: Record<string, string[]> = {
@@ -229,7 +229,8 @@ interface DotCell {
 }
 
 export const Preloader: React.FC = () => {
-  const { phase, progress, reducedMotion } = usePreloader()
+  const { phase, reducedMotion } = usePreloader()
+  const progress = usePreloaderProgress()
 
   const clampedProgress = Math.max(0, Math.min(100, progress))
   const label = `${String(clampedProgress).padStart(3, "0")}%`

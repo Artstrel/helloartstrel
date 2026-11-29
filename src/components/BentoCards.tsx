@@ -506,6 +506,7 @@ const AsciiDissolveCanvas: React.FC<AsciiDissolveCanvasProps> = React.memo(
     }) => {
         const containerRef = React.useRef<HTMLDivElement>(null)
         const canvasRef = React.useRef<HTMLCanvasElement>(null)
+        const ctxRef = React.useRef<CanvasRenderingContext2D | null>(null)
         const staticCanvasRef = React.useRef<HTMLCanvasElement | null>(null)
         const loadedImgRef = React.useRef<HTMLImageElement | null>(null)
         const cellsRef = React.useRef<DotCell[]>([])
@@ -571,9 +572,32 @@ const AsciiDissolveCanvas: React.FC<AsciiDissolveCanvasProps> = React.memo(
         const sampleImage = React.useCallback(
             (img: HTMLImageElement, w: number, h: number, dpr: number) => {
                 if (w <= 0 || h <= 0 || !img.complete) return
+
+                const isCompact =
+                    typeof window !== "undefined" &&
+                    (window.innerWidth <= 768 ||
+                        (navigator.hardwareConcurrency || 8) <= 4 ||
+                        ((navigator as unknown as { deviceMemory?: number })
+                            .deviceMemory || 8) <= 4)
+
+                const effectiveMax = isCompact
+                    ? Math.min(maxParticles, 4500)
+                    : maxParticles
+
+                let step = Math.max(isCompact ? 3 : 2, Math.round(density))
+                const rawEst = (w / step) * (h / step) * 0.6
+                if (rawEst > effectiveMax) {
+                    step = Math.ceil(Math.sqrt((w * h * 0.6) / effectiveMax))
+                }
+
+                // Downscaled offscreen canvas: reduces getImageData pixel readback by step^2
+                const gridW = Math.max(1, Math.ceil(w / step))
+                const gridH = Math.max(1, Math.ceil(h / step))
+                const invStep = 1 / step
+
                 const offscreen = document.createElement("canvas")
-                offscreen.width = w
-                offscreen.height = h
+                offscreen.width = gridW
+                offscreen.height = gridH
                 const ctx = offscreen.getContext("2d", {
                     willReadFrequently: true,
                 })
@@ -588,28 +612,21 @@ const AsciiDissolveCanvas: React.FC<AsciiDissolveCanvasProps> = React.memo(
                 const posY = (h - drawH) / 2
 
                 try {
+                    ctx.setTransform(invStep, 0, 0, invStep, 0, 0)
                     ctx.drawImage(img, posX, posY, drawW, drawH)
-                    const data = ctx.getImageData(0, 0, w, h).data
+                    const data = ctx.getImageData(0, 0, gridW, gridH).data
 
                     let hasTransparency = false
-                    const checkStep = Math.max(4, Math.floor(w / 30))
-                    for (let cy = 0; cy < h; cy += checkStep) {
-                        for (let cx = 0; cx < w; cx += checkStep) {
-                            const cidx = (cy * w + cx) * 4
-                            if (data[cidx + 3] < 200) {
+                    const checkStep = Math.max(1, Math.floor(gridW / 24))
+                    for (let cy = 0; cy < gridH; cy += checkStep) {
+                        const rowOff = cy * gridW
+                        for (let cx = 0; cx < gridW; cx += checkStep) {
+                            if (data[(rowOff + cx) * 4 + 3] < 200) {
                                 hasTransparency = true
                                 break
                             }
                         }
                         if (hasTransparency) break
-                    }
-
-                    let step = Math.max(2, Math.round(density))
-                    const rawEst = (w / step) * (h / step) * 0.6
-                    if (rawEst > maxParticles) {
-                        step = Math.ceil(
-                            Math.sqrt((w * h * 0.6) / maxParticles)
-                        )
                     }
 
                     const cutoff = (threshold / 100) * 255
@@ -619,12 +636,16 @@ const AsciiDissolveCanvas: React.FC<AsciiDissolveCanvasProps> = React.memo(
                     )
                     const customFill = `rgb(${cr},${cg},${cb})`
                     const cells: DotCell[] = []
+                    const halfStep = step * 0.5
 
-                    for (let y = step / 2; y < h; y += step) {
-                        for (let x = step / 2; x < w; x += step) {
-                            const px = x | 0
-                            const py = y | 0
-                            const idx = (py * w + px) * 4
+                    for (let gy = 0; gy < gridH; gy++) {
+                        const y = gy * step + halfStep
+                        if (y >= h) continue
+                        const rowOff = gy * gridW
+                        for (let gx = 0; gx < gridW; gx++) {
+                            const x = gx * step + halfStep
+                            if (x >= w) continue
+                            const idx = (rowOff + gx) * 4
                             const a = data[idx + 3]
                             if (a < 15) continue
 
@@ -720,8 +741,9 @@ const AsciiDissolveCanvas: React.FC<AsciiDissolveCanvasProps> = React.memo(
         const draw = React.useCallback(() => {
             const canvas = canvasRef.current
             if (!canvas) return
-            const ctx = canvas.getContext("2d")
+            const ctx = ctxRef.current ?? canvas.getContext("2d")
             if (!ctx) return
+            ctxRef.current = ctx
 
             const { width: w, height: h, dpr } = dimsRef.current
             if (w === 0 || h === 0) return
@@ -868,13 +890,22 @@ const AsciiDissolveCanvas: React.FC<AsciiDissolveCanvasProps> = React.memo(
             const canvas = canvasRef.current
             if (!container || !canvas) return
 
+            ctxRef.current = canvas.getContext("2d")
+            const isCompact =
+                typeof window !== "undefined" &&
+                (window.innerWidth <= 768 ||
+                    (navigator.hardwareConcurrency || 8) <= 4 ||
+                    ((navigator as unknown as { deviceMemory?: number })
+                        .deviceMemory || 8) <= 4)
             const dpr = Math.min(
                 typeof window !== "undefined"
                     ? window.devicePixelRatio || 1
                     : 1,
-                1.5
+                isCompact ? 1 : 1.5
             )
-            const ro = new ResizeObserver(() => {
+
+            let resizeTimer: number | undefined
+            const applyResize = () => {
                 const w = container.clientWidth
                 const h = container.clientHeight
                 if (w === 0 || h === 0) return
@@ -887,8 +918,8 @@ const AsciiDissolveCanvas: React.FC<AsciiDissolveCanvasProps> = React.memo(
                 }
 
                 dimsRef.current = { width: w, height: h, dpr }
-                canvas.width = w * dpr
-                canvas.height = h * dpr
+                canvas.width = Math.round(w * dpr)
+                canvas.height = Math.round(h * dpr)
                 canvas.style.width = `${w}px`
                 canvas.style.height = `${h}px`
 
@@ -896,9 +927,23 @@ const AsciiDissolveCanvas: React.FC<AsciiDissolveCanvasProps> = React.memo(
                     sampleImage(loadedImgRef.current, w, h, dpr)
                 }
                 draw()
+            }
+
+            applyResize()
+            const ro = new ResizeObserver(() => {
+                window.clearTimeout(resizeTimer)
+                resizeTimer = window.setTimeout(applyResize, 80)
             })
             ro.observe(container)
-            return () => ro.disconnect()
+            return () => {
+                window.clearTimeout(resizeTimer)
+                ro.disconnect()
+                if (staticCanvasRef.current) {
+                    staticCanvasRef.current.width = 0
+                    staticCanvasRef.current.height = 0
+                    staticCanvasRef.current = null
+                }
+            }
         }, [sampleImage, draw])
 
         return (

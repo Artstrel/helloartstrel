@@ -136,6 +136,7 @@ export const Case1Page: React.FC = () => {
         <div className="case-hero-media">
           <ParallaxImage
             bare
+            priority
             src={assetUrl("assets/eX0g4ZViSbDYBI8kIgU5848xtCM.png")}
             alt="CoDoctor clinical workspace overview"
             mobileSrc={assetUrl("assets/nwRQjZShCuisgSKptLUTOQaKk.png")}

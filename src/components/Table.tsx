@@ -433,23 +433,31 @@ export default function PlanCompare(props: PlanCompareProps) {
         return () => resizeObserver.disconnect()
     }, [breakpoint])
 
-    // Отслеживание зоны видимости для ASCII
+    // Отслеживание зоны видимости для ASCII через IntersectionObserver (без scroll listener)
     React.useEffect(() => {
         if (!enableAsciiAnimation) return
         const wrapper = containerRef.current
         if (!wrapper) return
 
-        const checkVisibility = () => {
-            if (hasAnimatedRef.current) return
-            const rect = wrapper.getBoundingClientRect()
-            if (rect.top <= window.innerHeight && rect.bottom >= 0) {
-                setIsInView(true)
-            }
+        if (
+            typeof window !== "undefined" &&
+            window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+        ) {
+            hasAnimatedRef.current = true
+            return
         }
 
-        window.addEventListener("scroll", checkVisibility, { passive: true })
-        checkVisibility()
-        return () => window.removeEventListener("scroll", checkVisibility)
+        const io = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting && !hasAnimatedRef.current) {
+                    setIsInView(true)
+                    io.disconnect()
+                }
+            },
+            { rootMargin: "120px 0px", threshold: 0.01 }
+        )
+        io.observe(wrapper)
+        return () => io.disconnect()
     }, [enableAsciiAnimation])
 
     useScrambleHeaders(containerRef, isInView && enableAsciiAnimation)
@@ -468,7 +476,13 @@ export default function PlanCompare(props: PlanCompareProps) {
         const targetWidth = Math.max(1, Math.round(hostRect.width))
         const targetHeight = Math.max(1, Math.round(hostRect.height))
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        const isCompact =
+            window.innerWidth <= 768 ||
+            (navigator.hardwareConcurrency || 8) <= 4 ||
+            ((navigator as unknown as { deviceMemory?: number }).deviceMemory ||
+                8) <= 4
+        const frameInterval = isCompact ? 36 : 24
+        const dpr = Math.min(window.devicePixelRatio || 1, isCompact ? 1 : 1.5)
         canvas.style.left = "0px"
         canvas.style.top = "0px"
         canvas.style.width = `${targetWidth}px`
@@ -501,6 +515,7 @@ export default function PlanCompare(props: PlanCompareProps) {
 
         let animId = 0
         const startTime = performance.now()
+        let lastDrawTime = 0
         canvas.style.opacity = "1"
         canvas.style.display = "block"
 
@@ -509,6 +524,12 @@ export default function PlanCompare(props: PlanCompareProps) {
 
         const render = (now: number) => {
             if (hasAnimatedRef.current) return
+
+            if (now - lastDrawTime < frameInterval) {
+                animId = requestAnimationFrame(render)
+                return
+            }
+            lastDrawTime = now
 
             const currentHostRect = wrapper.getBoundingClientRect()
             const vh = window.innerHeight
@@ -614,6 +635,8 @@ export default function PlanCompare(props: PlanCompareProps) {
                 canvas.style.opacity = "0"
                 canvas.style.display = "none"
                 ctx.clearRect(0, 0, targetWidth, targetHeight)
+                canvas.width = 0
+                canvas.height = 0
             }
         }
 

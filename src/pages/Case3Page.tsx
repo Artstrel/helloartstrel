@@ -65,6 +65,7 @@ export const Case3Page: React.FC = () => {
         <div className="case-hero-media">
           <ParallaxImage
             bare
+            priority
             src={assetUrl("assets/AILQLeKxTA7lidv9GnhZDkx1Z0.png")}
             alt="Anime Cell poster collection hero"
             mobileSrc={assetUrl("assets/MtakPGIpHqMyWyPogVCpSvIRkc.png")}

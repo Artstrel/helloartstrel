@@ -4,6 +4,8 @@ import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
 import type { CSSProperties } from "react"
+import { withBasePath, stripBasePath } from "../data/assetManifest"
+import { markAnchorNavigation } from "./Override"
 import { COLORS, PALETTE_RGB } from "../styles/palette"
 
 type ColorValue = string | { value?: string }
@@ -210,11 +212,11 @@ function resolveHrefWithAnchor(rawLink?: unknown, rawAnchor?: unknown): string {
     const cleanAnchor = normalizeAnchorId(rawAnchor)
 
     if (!link && !cleanAnchor) return ""
-    if (!cleanAnchor) return link
+    if (!cleanAnchor) return withBasePath(link)
     if (!link || link === "#") return `#${cleanAnchor}`
 
     const baseHref = link.split("#")[0]
-    return `${baseHref}#${cleanAnchor}`
+    return withBasePath(`${baseHref}#${cleanAnchor}`)
 }
 
 function findAnchorTarget(hashId: string): HTMLElement | null {
@@ -295,12 +297,17 @@ function handleAnchorNavigation(
     if (!isSamePageAnchor) {
         if (isSameOrigin && options.navigate) {
             e.preventDefault()
-            options.navigate(parsedUrl.pathname + parsedUrl.search + parsedUrl.hash)
+            options.navigate(
+                stripBasePath(parsedUrl.pathname) +
+                    parsedUrl.search +
+                    parsedUrl.hash
+            )
         }
         return
     }
 
     e.preventDefault()
+    markAnchorNavigation(1400)
 
     const nextHash = `#${hashId}`
     if (window.location.hash !== nextHash) {
@@ -591,8 +598,16 @@ function parseToRgbNorm(colorStr: string): [number, number, number, number] {
     return [1, 1, 1, 1]
 }
 
+function isCompactOrLowEnd(): boolean {
+    if (typeof window === "undefined") return false
+    const cores = navigator.hardwareConcurrency || 8
+    const mem =
+        (navigator as unknown as { deviceMemory?: number }).deviceMemory || 8
+    return window.innerWidth <= 768 || cores <= 4 || mem <= 4
+}
+
 /* -------------------------------------------------------------------------- 
-   SCROLL FRONTIER ENGINE (PROGRESSIVE SCANLINE)
+   SCROLL FRONTIER ENGINE (PROGRESSIVE SCANLINE — ON-DEMAND RAF)
 -------------------------------------------------------------------------- */
 function useScrollFrontier(rootRef: React.RefObject<HTMLElement | null>) {
     const [frontierY, setFrontierY] = React.useState(0)
@@ -601,17 +616,9 @@ function useScrollFrontier(rootRef: React.RefObject<HTMLElement | null>) {
 
     React.useEffect(() => {
         let animId = 0
-        const onScrollOrResize = () => {
-            if (!rootRef.current) return
-            const rect = rootRef.current.getBoundingClientRect()
-            const vh = window.innerHeight
-            const visiblePx = vh - rect.top
-            if (visiblePx > maxFrontierRef.current) {
-                maxFrontierRef.current = visiblePx
-            }
-        }
 
         const tick = () => {
+            animId = 0
             const diff = maxFrontierRef.current - currentFrontierRef.current
             if (diff > 0.5) {
                 currentFrontierRef.current += Math.max(diff * 0.28, 2.5)
@@ -619,19 +626,37 @@ function useScrollFrontier(rootRef: React.RefObject<HTMLElement | null>) {
                     currentFrontierRef.current = maxFrontierRef.current
                 }
                 setFrontierY(currentFrontierRef.current)
+                if (maxFrontierRef.current - currentFrontierRef.current > 0.5) {
+                    animId = requestAnimationFrame(tick)
+                }
             }
-            animId = requestAnimationFrame(tick)
+        }
+
+        const scheduleTick = () => {
+            if (!animId && maxFrontierRef.current - currentFrontierRef.current > 0.5) {
+                animId = requestAnimationFrame(tick)
+            }
+        }
+
+        const onScrollOrResize = () => {
+            if (!rootRef.current) return
+            const rect = rootRef.current.getBoundingClientRect()
+            const vh = window.innerHeight
+            const visiblePx = vh - rect.top
+            if (visiblePx > maxFrontierRef.current) {
+                maxFrontierRef.current = visiblePx
+                scheduleTick()
+            }
         }
 
         window.addEventListener("scroll", onScrollOrResize, { passive: true })
         window.addEventListener("resize", onScrollOrResize, { passive: true })
         onScrollOrResize()
-        animId = requestAnimationFrame(tick)
 
         return () => {
             window.removeEventListener("scroll", onScrollOrResize)
             window.removeEventListener("resize", onScrollOrResize)
-            cancelAnimationFrame(animId)
+            if (animId) cancelAnimationFrame(animId)
         }
     }, [rootRef])
 
@@ -758,22 +783,26 @@ function ScrollScrambleText({
         enabled,
     ])
 
-    const motionVariants = {
-        hidden: {
-            opacity: 0,
-            y: transitionOffsetY,
-            filter: "blur(4px)",
-        },
-        visible: {
-            opacity: 1,
-            y: 0,
-            filter: "blur(0px)",
-            transition: {
-                duration: transitionDuration,
-                ease: [0.22, 1, 0.36, 1],
+    const useBlur = React.useMemo(() => !isCompactOrLowEnd(), [])
+    const motionVariants = React.useMemo(
+        () => ({
+            hidden: {
+                opacity: 0,
+                y: transitionOffsetY,
+                ...(useBlur ? { filter: "blur(4px)" } : {}),
             },
-        },
-    }
+            visible: {
+                opacity: 1,
+                y: 0,
+                ...(useBlur ? { filter: "blur(0px)" } : {}),
+                transition: {
+                    duration: transitionDuration,
+                    ease: [0.22, 1, 0.36, 1],
+                },
+            },
+        }),
+        [transitionOffsetY, transitionDuration, useBlur]
+    )
 
     return (
         <motion.span
@@ -787,7 +816,7 @@ function ScrollScrambleText({
                 ...style,
                 display: "inline-block",
                 verticalAlign: "top",
-                willChange: "transform, opacity, filter",
+                willChange: forceVisible || isTriggered ? undefined : "transform, opacity",
             }}
         >
             {displayText || (forceVisible ? text : "\u00A0")}
@@ -1222,11 +1251,13 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
             const gl = glRef.current
             if (!gl || width <= 0 || height <= 0 || !props.text) return
 
-            // 4x суперсэмплинг (с защитой от лимита площади canvas на iOS)
-            let oversample = 4
+            const compact = isCompactOrLowEnd()
+            // 4x суперсэмплинг на десктопе, 2x на low-end/mobile (с защитой от лимита площади canvas на iOS)
+            let oversample = compact ? 2 : 4
+            const maxCanvasArea = compact ? 2_500_000 : 8_000_000
             while (
                 oversample > 1 &&
-                width * oversample * height * oversample > 8_000_000
+                width * oversample * height * oversample > maxCanvasArea
             ) {
                 oversample = oversample === 4 ? 2 : 1
             }
@@ -1267,11 +1298,14 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
             const imageData = offCtx.getImageData(0, 0, offW, offH)
             const data = imageData.data
 
-            let step = Math.max(2, Math.round(props.density))
+            const effectiveMaxParticles = compact
+                ? Math.min(props.maxParticles, 18000)
+                : props.maxParticles
+            let step = Math.max(compact ? 3 : 2, Math.round(props.density))
             const rawEstCount = (width / step) * (height / step) * 0.35
-            if (rawEstCount > props.maxParticles) {
+            if (rawEstCount > effectiveMaxParticles) {
                 step = Math.ceil(
-                    Math.sqrt((width * height * 0.35) / props.maxParticles)
+                    Math.sqrt((width * height * 0.35) / effectiveMaxParticles)
                 )
             }
 
@@ -1470,9 +1504,12 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
             const { width, height } = dimensionsRef.current
             if (width <= 0 || height <= 0) return
 
+            const dpr = Math.min(
+                window.devicePixelRatio || 1,
+                isCompactOrLowEnd() ? 1.25 : 1.75
+            )
             if (easedProgress >= 1.0 || !props.enableAsciiIntro) {
                 if (asciiCanvas.style.display !== "none") {
-                    const dpr = Math.min(window.devicePixelRatio || 1, 2)
                     ctx.save()
                     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
                     ctx.clearRect(0, 0, width, height)
@@ -1482,7 +1519,6 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
                 return
             }
 
-            const dpr = Math.min(window.devicePixelRatio || 1, 2)
             asciiCanvas.style.display = "block"
             ctx.save()
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -1538,7 +1574,10 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
             }
 
             gl.useProgram(program)
-            const dpr = Math.min(window.devicePixelRatio || 1, 2)
+            const dpr = Math.min(
+                window.devicePixelRatio || 1,
+                isCompactOrLowEnd() ? 1.25 : 1.75
+            )
             gl.viewport(0, 0, width * dpr, height * dpr)
             gl.clearColor(0, 0, 0, 0)
             gl.clear(gl.COLOR_BUFFER_BIT)
@@ -1627,8 +1666,18 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
         const asciiCanvas = asciiCanvasRef.current
         if (!container || !canvas || !asciiCanvas) return
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        const maxDpr = isCompactOrLowEnd() ? 1.25 : 1.75
+        const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
         let cancelled = false
+        let isVisiblyIntersecting = false
+        let cachedRect: DOMRect | null = null
+        let scrollRectRaf = 0
+
+        const refreshRect = () => {
+            if (containerRef.current) {
+                cachedRect = containerRef.current.getBoundingClientRect()
+            }
+        }
 
         const resize = () => {
             if (cancelled || !container || !canvas || !asciiCanvas) return
@@ -1795,8 +1844,8 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
 
         const handleGlobalPointer = (e: PointerEvent) => {
             if (props.isMobile || e.pointerType === "touch") return
-            if (!containerRef.current) return
-            const rect = containerRef.current.getBoundingClientRect()
+            if (!isVisiblyIntersecting || !cachedRect) return
+            const rect = cachedRect
             const { padX, padY } = dimensionsRef.current
             const x = e.clientX - rect.left + padX
             const y = e.clientY - rect.top + padY
@@ -1825,6 +1874,38 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
             mouseTargetRef.current.active = false
         }
 
+        const handleScrollRect = () => {
+            if (!isVisiblyIntersecting || scrollRectRaf) return
+            scrollRectRaf = requestAnimationFrame(() => {
+                scrollRectRaf = 0
+                refreshRect()
+            })
+        }
+
+        const io = new IntersectionObserver(
+            ([entry]) => {
+                isVisiblyIntersecting = entry.isIntersecting
+                if (isVisiblyIntersecting) {
+                    refreshRect()
+                }
+                if (props.triggered && isVisiblyIntersecting) {
+                    isInViewportRef.current = true
+                    if (
+                        !introCompletedRef.current &&
+                        introStartTimeRef.current === null
+                    ) {
+                        introStartTimeRef.current = performance.now()
+                    }
+                    startLoop()
+                } else {
+                    isInViewportRef.current = false
+                    stopLoop()
+                }
+            },
+            { threshold: 0.01, rootMargin: "120px 0px" }
+        )
+        io.observe(container)
+
         if (props.trackMode === "window" && !props.isMobile) {
             window.addEventListener("pointermove", handleGlobalPointer, {
                 passive: true,
@@ -1832,18 +1913,12 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
             window.addEventListener("pointerleave", handleGlobalLeave, {
                 passive: true,
             })
+            window.addEventListener("scroll", handleScrollRect, {
+                passive: true,
+            })
         }
 
-        if (props.triggered) {
-            isInViewportRef.current = true
-            if (
-                !introCompletedRef.current &&
-                introStartTimeRef.current === null
-            ) {
-                introStartTimeRef.current = performance.now()
-            }
-            startLoop()
-        } else {
+        if (!props.triggered) {
             isInViewportRef.current = false
             stopLoop()
             renderFrameWithProgress(0.0, 0)
@@ -1861,6 +1936,8 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
             cancelled = true
             startLoopRef.current = () => { }
             stopLoop()
+            if (scrollRectRaf) cancelAnimationFrame(scrollRectRaf)
+            io.disconnect()
             ro.disconnect()
             document.removeEventListener(
                 "visibilitychange",
@@ -1869,7 +1946,19 @@ function ParticleWordmark(props: ParticleWordmarkProps) {
             if (props.trackMode === "window" && !props.isMobile) {
                 window.removeEventListener("pointermove", handleGlobalPointer)
                 window.removeEventListener("pointerleave", handleGlobalLeave)
+                window.removeEventListener("scroll", handleScrollRect)
             }
+            const gl = glRef.current
+            if (gl) {
+                const b = buffersRef.current
+                if (b.origin) gl.deleteBuffer(b.origin)
+                if (b.color) gl.deleteBuffer(b.color)
+                if (b.orbit) gl.deleteBuffer(b.orbit)
+                if (b.brightness) gl.deleteBuffer(b.brightness)
+                if (programRef.current) gl.deleteProgram(programRef.current)
+            }
+            glRef.current = null
+            programRef.current = null
         }
     }, [
         initWebGL,

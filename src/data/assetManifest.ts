@@ -1,5 +1,31 @@
+const BASE_PATH = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "")
+
 export function assetUrl(path: string): string {
   return `${import.meta.env.BASE_URL}${path.replace(/^\/+/, "")}`
+}
+
+/** Prefix root-relative hrefs with Vite's BASE_URL for <a href> and URL matching. */
+export function withBasePath(href: string): string {
+  if (!href.startsWith("/") || href.startsWith("//") || !BASE_PATH) return href
+  if (
+    href === BASE_PATH ||
+    href.startsWith(`${BASE_PATH}/`) ||
+    href.startsWith(`${BASE_PATH}#`) ||
+    href.startsWith(`${BASE_PATH}?`)
+  ) {
+    return href
+  }
+  return `${BASE_PATH}${href}`
+}
+
+/** Strip Vite's BASE_URL from a pathname before passing it to React Router navigate(). */
+export function stripBasePath(pathname: string): string {
+  if (!BASE_PATH) return pathname || "/"
+  if (pathname === BASE_PATH || pathname === `${BASE_PATH}/`) return "/"
+  if (pathname.startsWith(`${BASE_PATH}/`)) {
+    return pathname.slice(BASE_PATH.length) || "/"
+  }
+  return pathname || "/"
 }
 
 export const FONT_DESCRIPTORS: string[] = [

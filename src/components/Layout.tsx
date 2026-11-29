@@ -3,6 +3,7 @@ import IndexNav from "./Navbar"
 import FooterField from "./Footer"
 import Preloader from "./Preloader"
 import { usePreloader } from "../context/PreloaderContext"
+import { markAnchorNavigation } from "./Override"
 import { FOOTER_COLUMNS, FOOTER_SOCIALS, NAV_ITEMS } from "../data/siteConfig"
 import { COLORS } from "../styles/palette"
 
@@ -23,19 +24,26 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   useEffect(() => {
     if (!hash || phase !== "done") return
     const id = hash.replace(/^#/, "")
-    const scrollNow = () => {
-      const target = document.getElementById(id)
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" })
-        return true
+    let timerId: number | undefined
+    const rafId = window.requestAnimationFrame(() => {
+      markAnchorNavigation(1400)
+      const scrollNow = () => {
+        const target = document.getElementById(id)
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" })
+          return true
+        }
+        return false
       }
-      return false
+      if (!scrollNow()) {
+        timerId = window.setTimeout(scrollNow, 120)
+      }
+    })
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      if (timerId !== undefined) window.clearTimeout(timerId)
     }
-    if (!scrollNow()) {
-      const timer = window.setTimeout(scrollNow, 120)
-      return () => window.clearTimeout(timer)
-    }
-  }, [pathname, hash, phase])
+  }, [pathname, hash, displayedLocation.key, phase])
 
   const navProps: any = {
     brandName: "Artem Strelchenko",

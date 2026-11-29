@@ -1114,6 +1114,8 @@ export default function DottedFollowChick(
     })
 
     const isRunningRef = React.useRef<boolean>(false)
+    const isInViewportRef = React.useRef<boolean>(false)
+    const isTabActiveRef = React.useRef<boolean>(true)
     const animFrameIdRef = React.useRef<number | null>(null)
     const blinkWakeTimeoutRef = React.useRef<number | null>(null)
     const returnTimeoutRef = React.useRef<number | null>(null)
@@ -1502,6 +1504,12 @@ export default function DottedFollowChick(
         if (blinkWakeTimeoutRef.current !== null) {
             window.clearTimeout(blinkWakeTimeoutRef.current)
             blinkWakeTimeoutRef.current = null
+        }
+        if (
+            deliveryRef.current.phase === "idle" &&
+            (!isInViewportRef.current || !isTabActiveRef.current)
+        ) {
+            return
         }
         if (isRunningRef.current) return
         isRunningRef.current = true
@@ -2290,6 +2298,7 @@ export default function DottedFollowChick(
 
         const handleGlobalPointerMove = (e: PointerEvent) => {
             if (deliveryRef.current.phase !== "idle") return
+            if (!isInViewportRef.current) return
             if (isMobileRef.current || e.pointerType === "touch") return
 
             const targetCanvas = canvasRef.current
@@ -2320,6 +2329,7 @@ export default function DottedFollowChick(
 
         const handleGlobalPointerDown = (e: PointerEvent) => {
             if (deliveryRef.current.phase !== "idle") return
+            if (!isInViewportRef.current) return
             if (!isMobileRef.current && e.pointerType !== "touch") return
 
             const targetCanvas = canvasRef.current
@@ -2358,6 +2368,47 @@ export default function DottedFollowChick(
             startLoop()
         }
 
+        const io = new IntersectionObserver(
+            ([entry]) => {
+                const visible = entry.isIntersecting
+                isInViewportRef.current = visible
+                if (visible && isTabActiveRef.current) {
+                    startLoop()
+                } else if (deliveryRef.current.phase === "idle") {
+                    if (animFrameIdRef.current !== null) {
+                        cancelAnimationFrame(animFrameIdRef.current)
+                        animFrameIdRef.current = null
+                    }
+                    if (blinkWakeTimeoutRef.current !== null) {
+                        window.clearTimeout(blinkWakeTimeoutRef.current)
+                        blinkWakeTimeoutRef.current = null
+                    }
+                    isRunningRef.current = false
+                }
+            },
+            { rootMargin: "160px 0px", threshold: 0.01 }
+        )
+        io.observe(container)
+
+        const handleVisibilityChange = () => {
+            const active = !document.hidden
+            isTabActiveRef.current = active
+            if (active && isInViewportRef.current) {
+                startLoop()
+            } else if (!active && deliveryRef.current.phase === "idle") {
+                if (animFrameIdRef.current !== null) {
+                    cancelAnimationFrame(animFrameIdRef.current)
+                    animFrameIdRef.current = null
+                }
+                if (blinkWakeTimeoutRef.current !== null) {
+                    window.clearTimeout(blinkWakeTimeoutRef.current)
+                    blinkWakeTimeoutRef.current = null
+                }
+                isRunningRef.current = false
+            }
+        }
+        document.addEventListener("visibilitychange", handleVisibilityChange)
+
         window.addEventListener("pointermove", handleGlobalPointerMove, {
             passive: true,
         })
@@ -2369,6 +2420,8 @@ export default function DottedFollowChick(
         })
 
         return () => {
+            io.disconnect()
+            document.removeEventListener("visibilitychange", handleVisibilityChange)
             ro.disconnect()
             window.removeEventListener("pointermove", handleGlobalPointerMove)
             window.removeEventListener("pointerdown", handleGlobalPointerDown)
@@ -2409,12 +2462,34 @@ export default function DottedFollowChick(
         const ctx = cloudCanvas.getContext("2d")
         if (!ctx) return
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2)
+        const lowEnd =
+            (navigator.hardwareConcurrency || 8) <= 4 ||
+            ((navigator as unknown as { deviceMemory?: number }).deviceMemory ||
+                8) <= 4
+        const dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.25 : 1.75)
+        const minFrameMs = lowEnd ? 33 : 0
         let skyW = 0
         let skyH = 0
         let clouds: CloudInstance[] = []
         let rafId: number | null = null
         let lastTime = performance.now()
+        let lastDraw = 0
+        let isSkyVisible = false
+        let cachedOutlineCss: string = COLORS.inkPrimary
+        let cachedOutlineA = 1
+
+        const refreshOutlineColor = () => {
+            const [oR, oG, oB, oA] = parseToRgbNorm(
+                resolveLiveColor(
+                    livePropsRef.current.outlineColor,
+                    outlineProbeRef.current,
+                    COLORS.inkPrimary
+                )
+            )
+            cachedOutlineCss = `rgb(${Math.round(oR * 255)}, ${Math.round(oG * 255)}, ${Math.round(oB * 255)})`
+            cachedOutlineA = oA
+        }
+        refreshOutlineColor()
 
         const rebuildClouds = () => {
             const boxW = Math.max(0, Math.floor(box.clientWidth))
@@ -2497,15 +2572,8 @@ export default function DottedFollowChick(
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
             ctx.clearRect(0, 0, skyW, skyH)
 
-            const [oR, oG, oB, oA] = parseToRgbNorm(
-                resolveLiveColor(
-                    lp.outlineColor,
-                    outlineProbeRef.current,
-                    COLORS.inkPrimary
-                )
-            )
-
-            const outlineCss = `rgb(${Math.round(oR * 255)}, ${Math.round(oG * 255)}, ${Math.round(oB * 255)})`
+            const oA = cachedOutlineA
+            const outlineCss = cachedOutlineCss
 
             const rOutline = Math.max(0.6, lp.particleSize)
             const rFill = lp.sizeByBrightness ? rOutline * 0.8 : rOutline
@@ -2654,6 +2722,17 @@ export default function DottedFollowChick(
         }
 
         const tick = (now: number) => {
+            if (!isSkyVisible || document.hidden) {
+                rafId = null
+                return
+            }
+
+            if (minFrameMs > 0 && now - lastDraw < minFrameMs) {
+                rafId = requestAnimationFrame(tick)
+                return
+            }
+            lastDraw = now
+
             const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000))
             lastTime = now
 
@@ -2682,6 +2761,7 @@ export default function DottedFollowChick(
                 cancelAnimationFrame(rafId)
                 rafId = null
             }
+            if (!isSkyVisible || document.hidden) return
             lastTime = performance.now()
             if ((livePropsRef.current.cloudSpeed ?? 12) > 0) {
                 rafId = requestAnimationFrame(tick)
@@ -2691,7 +2771,30 @@ export default function DottedFollowChick(
         }
 
         rebuildClouds()
-        startOrRender()
+
+        const skyIo = new IntersectionObserver(
+            ([entry]) => {
+                isSkyVisible = entry.isIntersecting
+                if (isSkyVisible && !document.hidden) {
+                    startOrRender()
+                } else if (rafId !== null) {
+                    cancelAnimationFrame(rafId)
+                    rafId = null
+                }
+            },
+            { rootMargin: "160px 0px", threshold: 0.01 }
+        )
+        skyIo.observe(box)
+
+        const onSkyVisibility = () => {
+            if (!document.hidden && isSkyVisible) {
+                startOrRender()
+            } else if (rafId !== null) {
+                cancelAnimationFrame(rafId)
+                rafId = null
+            }
+        }
+        document.addEventListener("visibilitychange", onSkyVisibility)
 
         const ro = new ResizeObserver(() => {
             rebuildClouds()
@@ -2702,7 +2805,8 @@ export default function DottedFollowChick(
         let mo: MutationObserver | null = null
         if (typeof MutationObserver !== "undefined") {
             mo = new MutationObserver(() => {
-                drawClouds(performance.now())
+                refreshOutlineColor()
+                if (isSkyVisible) drawClouds(performance.now())
             })
             mo.observe(document.documentElement, {
                 attributes: true,
@@ -2712,6 +2816,8 @@ export default function DottedFollowChick(
 
         return () => {
             if (rafId !== null) cancelAnimationFrame(rafId)
+            skyIo.disconnect()
+            document.removeEventListener("visibilitychange", onSkyVisibility)
             ro.disconnect()
             if (mo) mo.disconnect()
         }

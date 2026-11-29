@@ -11,7 +11,6 @@ export type PreloaderPhase =
 
 interface PreloaderContextValue {
   phase: PreloaderPhase
-  progress: number
   mediaReady: boolean
   uiReady: boolean
   isDone: boolean
@@ -21,7 +20,6 @@ interface PreloaderContextValue {
 
 const PreloaderContext = createContext<PreloaderContextValue>({
   phase: "done",
-  progress: 100,
   mediaReady: true,
   uiReady: true,
   isDone: true,
@@ -34,6 +32,8 @@ const PreloaderContext = createContext<PreloaderContextValue>({
     key: "default",
   },
 })
+
+const PreloaderProgressContext = createContext<number>(100)
 
 const CURTAIN_ENTER_MS = 280
 const MIN_INITIAL_LOAD_MS = 1100
@@ -94,8 +94,21 @@ function preloadFonts(timeoutMs: number): Promise<void> {
   })
 }
 
+function isConstrainedNetwork(): boolean {
+  if (typeof navigator === "undefined") return false
+  const conn = (
+    navigator as unknown as {
+      connection?: { saveData?: boolean; effectiveType?: string }
+    }
+  ).connection
+  if (!conn) return false
+  if (conn.saveData) return true
+  const eff = conn.effectiveType
+  return eff === "slow-2g" || eff === "2g" || eff === "3g"
+}
+
 function warmBackgroundAssets(urls: string[]): () => void {
-  if (urls.length === 0) return () => {}
+  if (urls.length === 0 || isConstrainedNetwork()) return () => {}
 
   let cancelled = false
   let idleId: number | null = null
@@ -268,6 +281,7 @@ export const PreloaderProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     let displayed = 0
+    let lastCommittedInt = -1
     let rafId = 0
 
     const tick = (now: number) => {
@@ -286,7 +300,11 @@ export const PreloaderProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const step = (allowedMax - displayed) * easingFactor
       displayed = Math.min(allowedMax, displayed + Math.max(step, minStep))
 
-      setProgress(Math.min(100, Math.floor(displayed)))
+      const nextInt = Math.min(100, Math.floor(displayed))
+      if (nextInt !== lastCommittedInt) {
+        lastCommittedInt = nextInt
+        setProgress(nextInt)
+      }
 
       if (assetsFinished && minFraction >= 1 && displayed >= 99.4) {
         setProgress(100)
@@ -347,19 +365,28 @@ export const PreloaderProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const value = useMemo<PreloaderContextValue>(
     () => ({
       phase,
-      progress,
       mediaReady: phase === "revealing-media" || phase === "revealing-ui" || phase === "done",
       uiReady: phase === "revealing-ui" || phase === "done",
       isDone: phase === "done",
       reducedMotion,
       displayedLocation,
     }),
-    [phase, progress, reducedMotion, displayedLocation]
+    [phase, reducedMotion, displayedLocation]
   )
 
-  return <PreloaderContext.Provider value={value}>{children}</PreloaderContext.Provider>
+  return (
+    <PreloaderContext.Provider value={value}>
+      <PreloaderProgressContext.Provider value={progress}>
+        {children}
+      </PreloaderProgressContext.Provider>
+    </PreloaderContext.Provider>
+  )
 }
 
 export function usePreloader(): PreloaderContextValue {
   return useContext(PreloaderContext)
+}
+
+export function usePreloaderProgress(): number {
+  return useContext(PreloaderProgressContext)
 }

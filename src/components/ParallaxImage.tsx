@@ -18,6 +18,7 @@ interface ParallaxImageProps {
   className?: string
   strength?: number
   bare?: boolean
+  priority?: boolean
 }
 
 export const ParallaxImage: React.FC<ParallaxImageProps> = ({
@@ -28,6 +29,7 @@ export const ParallaxImage: React.FC<ParallaxImageProps> = ({
   className = "",
   strength = 10,
   bare = false,
+  priority = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const prefersReducedMotion = useReducedMotion()
@@ -90,18 +92,26 @@ export const ParallaxImage: React.FC<ParallaxImageProps> = ({
           overflow: "hidden",
         }}
       >
-        <motion.img
-          className={mobileSrc ? "desktop-only" : undefined}
-          src={src}
-          alt={alt}
-          data-ascii-ignore=""
-          style={imgStyle}
-        />
-        {mobileSrc && (
+        {mobileSrc ? (
+          <picture style={{ display: "contents" }}>
+            <source media="(max-width: 768px)" srcSet={mobileSrc} />
+            <motion.img
+              src={src}
+              alt={alt || mobileAlt}
+              loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              fetchPriority={priority ? "high" : undefined}
+              data-ascii-ignore=""
+              style={imgStyle}
+            />
+          </picture>
+        ) : (
           <motion.img
-            className="mobile-only"
-            src={mobileSrc}
-            alt={mobileAlt || alt}
+            src={src}
+            alt={alt}
+            loading={priority ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={priority ? "high" : undefined}
             data-ascii-ignore=""
             style={imgStyle}
           />

@@ -91,7 +91,7 @@ let anchorNavActiveUntil = 0
 let anchorListenersInstalled = false
 const anchorNavSubscribers = new Set<() => void>()
 
-function markAnchorNavigation(durationMs = 1400) {
+export function markAnchorNavigation(durationMs = 1400) {
     if (typeof performance === "undefined") return
     anchorNavActiveUntil = Math.max(
         anchorNavActiveUntil,
@@ -1058,6 +1058,7 @@ export function withAsciiDecompile(
         const [isInView, setIsInView] = useState(false)
         const isVisibleRef = useRef(false)
         const hasAnimatedRef = useRef(false)
+        const resumeRenderRef = useRef<(() => void) | null>(null)
 
         const maxProgressRef = useRef(0)
         const currentProgressRef = useRef(0)
@@ -1081,6 +1082,7 @@ export function withAsciiDecompile(
                     isVisibleRef.current = entry.isIntersecting
                     if (entry.isIntersecting && !hasAnimatedRef.current) {
                         setIsInView(true)
+                        resumeRenderRef.current?.()
                     }
                 },
                 { rootMargin: "160px 0px" }
@@ -1326,18 +1328,21 @@ export function withAsciiDecompile(
 
             const finishAnimation = () => {
                 hasAnimatedRef.current = true
+                resumeRenderRef.current = null
                 canvas.style.opacity = "0"
                 canvas.style.display = "none"
                 canvas.style.transform = "translate3d(0, 0, 0)"
                 ctx.clearRect(0, 0, targetWidth, targetHeight)
+                canvas.width = 0
+                canvas.height = 0
                 atlasCache.clear()
             }
 
             const render = (now: number) => {
+                animId = 0
                 if (hasAnimatedRef.current) return
 
                 if (!isVisibleRef.current) {
-                    animId = requestAnimationFrame(render)
                     return
                 }
 
@@ -1670,9 +1675,18 @@ export function withAsciiDecompile(
                 animId = requestAnimationFrame(render)
             }
 
-            animId = requestAnimationFrame(render)
+            resumeRenderRef.current = () => {
+                if (!hasAnimatedRef.current && !animId && isVisibleRef.current) {
+                    animId = requestAnimationFrame(render)
+                }
+            }
+
+            if (isVisibleRef.current) {
+                animId = requestAnimationFrame(render)
+            }
 
             return () => {
+                resumeRenderRef.current = null
                 cancelAnimationFrame(animId)
                 ctx.clearRect(0, 0, targetWidth, targetHeight)
                 atlasCache.clear()
@@ -1786,6 +1800,8 @@ export function withInstantAsciiReveal(
                 canvas.style.display = "none"
                 canvas.style.backgroundColor = "transparent"
                 ctx.clearRect(0, 0, targetWidth, targetHeight)
+                canvas.width = 0
+                canvas.height = 0
                 atlas = null
             }
 

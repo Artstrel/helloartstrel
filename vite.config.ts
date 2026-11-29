@@ -103,5 +103,13 @@ export default defineConfig({
     build: {
         outDir: "dist",
         sourcemap: false,
+        rollupOptions: {
+            output: {
+                manualChunks: {
+                    "react-vendor": ["react", "react-dom", "react-router-dom"],
+                    "motion-vendor": ["framer-motion"],
+                },
+            },
+        },
     },
 })

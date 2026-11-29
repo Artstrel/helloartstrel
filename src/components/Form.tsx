@@ -419,8 +419,30 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
         }
     }, [])
 
+    const [captchaNearView, setCaptchaNearView] = React.useState(false)
     const hasCaptchaKey = Boolean(hcaptchaSiteKey.trim())
     const showCaptcha = enableHCaptcha && hasCaptchaKey && phase !== "delivered"
+
+    // Ленивая загрузка hCaptcha только при приближении формы к viewport
+    React.useEffect(() => {
+        if (!showCaptcha || captchaNearView) return
+        const root = rootRef.current
+        if (!root || typeof IntersectionObserver === "undefined") {
+            setCaptchaNearView(true)
+            return
+        }
+        const io = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setCaptchaNearView(true)
+                    io.disconnect()
+                }
+            },
+            { rootMargin: "400px 0px" }
+        )
+        io.observe(root)
+        return () => io.disconnect()
+    }, [showCaptcha, captchaNearView])
 
     // Масштабирование hCaptcha 1:1 к ширине полей формы только в мобильной версии
     React.useEffect(() => {
@@ -444,6 +466,7 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
             hcaptchaWidgetIdRef.current = null
             return
         }
+        if (!captchaNearView) return
 
         const container = hcaptchaContainerRef.current
         const resolvedSiteKey = hcaptchaSiteKey.trim()
@@ -499,6 +522,7 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
         }
     }, [
         showCaptcha,
+        captchaNearView,
         enableHCaptcha,
         hcaptchaSiteKey,
         hcaptchaTheme,
