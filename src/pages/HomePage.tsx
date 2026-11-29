@@ -16,6 +16,7 @@ import {
 } from "../components/Override"
 import { SELECTED_CASES_SLIDES, SERVICES_CARDS } from "../data/siteConfig"
 import { COLORS } from "../styles/palette"
+import { assetUrl } from "../data/assetManifest"
 import { usePreloader } from "../context/PreloaderContext"
 
 const ABOUT_TEXT =
@@ -65,7 +66,7 @@ const HeroCollapsible = withScrollCollapse(({ style }: any) => {
   }
 
   const particlesProps: any = {
-    image: "/assets/XqKMln7sDFTRR6qnGBFpZp8xT0.png",
+    image: assetUrl("assets/XqKMln7sDFTRR6qnGBFpZp8xT0.png"),
     fit: "cover",
     padding: 0,
     backgroundColor: COLORS.bgCanvas,

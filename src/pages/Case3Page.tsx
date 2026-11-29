@@ -4,6 +4,7 @@ import AsciiText from "../components/AsciiText"
 import ParallaxImage from "../components/ParallaxImage"
 import { withAsciiDecompile } from "../components/Override"
 import { CASE_TABS } from "../data/siteConfig"
+import { assetUrl } from "../data/assetManifest"
 import { COLORS } from "../styles/palette"
 
 const HEADING_FONT = '"JetBrains Mono", ui-monospace, monospace'
@@ -64,9 +65,9 @@ export const Case3Page: React.FC = () => {
         <div className="case-hero-media">
           <ParallaxImage
             bare
-            src="/assets/AILQLeKxTA7lidv9GnhZDkx1Z0.png"
+            src={assetUrl("assets/AILQLeKxTA7lidv9GnhZDkx1Z0.png")}
             alt="Anime Cell poster collection hero"
-            mobileSrc="/assets/MtakPGIpHqMyWyPogVCpSvIRkc.png"
+            mobileSrc={assetUrl("assets/MtakPGIpHqMyWyPogVCpSvIRkc.png")}
             mobileAlt="Anime Cell poster collection mobile hero"
           />
         </div>
@@ -82,7 +83,7 @@ export const Case3Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/aF8EglNXrExuF5rHLcRVN2jJMA.jpg"
+          src={assetUrl("assets/aF8EglNXrExuF5rHLcRVN2jJMA.jpg")}
           alt="Anime Cell print showcase"
         />
       </CaseSectionDecompile>
@@ -97,7 +98,7 @@ export const Case3Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/SEAyR6EPqdQoJl0oylOdodwC1Y.png"
+          src={assetUrl("assets/SEAyR6EPqdQoJl0oylOdodwC1Y.png")}
           alt="Custom member art prints"
         />
       </CaseSectionDecompile>
@@ -112,7 +113,7 @@ export const Case3Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/aDzhhNyFQrRCVhWBSkIveQcp98.png"
+          src={assetUrl("assets/aDzhhNyFQrRCVhWBSkIveQcp98.png")}
           alt="Three-zone poster grid system"
         />
       </CaseSectionDecompile>
@@ -154,7 +155,7 @@ export const Case3Page: React.FC = () => {
         </div>
 
         <ParallaxImage
-          src="/assets/cSotVekWtpG8c7coEnKFMvqfQ.jpeg"
+          src={assetUrl("assets/cSotVekWtpG8c7coEnKFMvqfQ.jpeg")}
           alt="Anime Cell community event photo"
         />
       </CaseSectionDecompile>

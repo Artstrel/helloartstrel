@@ -6,6 +6,7 @@ import PlanCompare from "../components/Table"
 import ParallaxImage from "../components/ParallaxImage"
 import { withAsciiDecompile } from "../components/Override"
 import { CASE_TABS } from "../data/siteConfig"
+import { assetUrl } from "../data/assetManifest"
 import { COLORS } from "../styles/palette"
 
 const HEADING_FONT = '"JetBrains Mono", ui-monospace, monospace'
@@ -138,9 +139,9 @@ export const Case2Page: React.FC = () => {
         <div className="case-hero-media">
           <ParallaxImage
             bare
-            src="/assets/vLS9MvWGSsKSRoaiWjH2yvX0jDA.png"
+            src={assetUrl("assets/vLS9MvWGSsKSRoaiWjH2yvX0jDA.png")}
             alt="Happy Senior mobile ecosystem overview"
-            mobileSrc="/assets/49xjIQQFoKm9DxzMBbOkDICFK0.png"
+            mobileSrc={assetUrl("assets/49xjIQQFoKm9DxzMBbOkDICFK0.png")}
             mobileAlt="Happy Senior mobile overview"
           />
         </div>
@@ -194,7 +195,7 @@ export const Case2Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/l6sbuVlTgAYUiqEwtlJwpXMJ8.png"
+          src={assetUrl("assets/l6sbuVlTgAYUiqEwtlJwpXMJ8.png")}
           alt="Happy Senior information architecture and user flow"
         />
       </CaseSectionDecompile>
@@ -209,7 +210,7 @@ export const Case2Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/riLrRlCdvlB7mBjwFtar3DlMRmE.png"
+          src={assetUrl("assets/riLrRlCdvlB7mBjwFtar3DlMRmE.png")}
           alt="Happy Senior control iteration and touch target testing"
         />
       </CaseSectionDecompile>
@@ -224,7 +225,7 @@ export const Case2Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/QLgzMXalhsKL8yWSmwaQ5l1d0.png"
+          src={assetUrl("assets/QLgzMXalhsKL8yWSmwaQ5l1d0.png")}
           alt="Happy Senior UI tokens, typography, and accessible module screens"
         />
       </CaseSectionDecompile>
@@ -239,7 +240,7 @@ export const Case2Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/rIpXX8kKg4zENOGZBFptYZ3g.jpg"
+          src={assetUrl("assets/rIpXX8kKg4zENOGZBFptYZ3g.jpg")}
           alt="Elderly woman smiling while looking at smartphone"
         />
       </CaseSectionDecompile>

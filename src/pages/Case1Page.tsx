@@ -7,6 +7,7 @@ import ConfigurableNestedDiagram from "../components/DiagramFunding"
 import ParallaxImage from "../components/ParallaxImage"
 import { withAsciiDecompile } from "../components/Override"
 import { CASE_TABS } from "../data/siteConfig"
+import { assetUrl } from "../data/assetManifest"
 import { COLORS } from "../styles/palette"
 
 const HEADING_FONT = '"JetBrains Mono", ui-monospace, monospace'
@@ -135,9 +136,9 @@ export const Case1Page: React.FC = () => {
         <div className="case-hero-media">
           <ParallaxImage
             bare
-            src="/assets/eX0g4ZViSbDYBI8kIgU5848xtCM.png"
+            src={assetUrl("assets/eX0g4ZViSbDYBI8kIgU5848xtCM.png")}
             alt="CoDoctor clinical workspace overview"
-            mobileSrc="/assets/nwRQjZShCuisgSKptLUTOQaKk.png"
+            mobileSrc={assetUrl("assets/nwRQjZShCuisgSKptLUTOQaKk.png")}
             mobileAlt="CoDoctor clinical workspace mobile overview"
           />
         </div>
@@ -223,7 +224,7 @@ export const Case1Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/fCiI6IN8jMpGpN2G3zTcDqQqk8o.png"
+          src={assetUrl("assets/fCiI6IN8jMpGpN2G3zTcDqQqk8o.png")}
           alt="CoDoctor wireframes and diagnostic view iterations"
         />
       </CaseSectionDecompile>
@@ -238,7 +239,7 @@ export const Case1Page: React.FC = () => {
           />
         </div>
         <ParallaxImage
-          src="/assets/eZi5FASdDSxeLQSXY8vzksH9kmw.png"
+          src={assetUrl("assets/eZi5FASdDSxeLQSXY8vzksH9kmw.png")}
           alt="CoDoctor typography, UI primitives, and clinical views"
         />
       </CaseSectionDecompile>

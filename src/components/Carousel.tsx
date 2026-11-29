@@ -2,6 +2,7 @@ import * as React from "react"
 import { useNavigate } from "react-router-dom"
 import AsciiText from "./AsciiText"
 import { COLORS, PALETTE_RGB } from "../styles/palette"
+import { assetUrl } from "../data/assetManifest"
 type Slide = {
     image?: {
         src?: string
@@ -57,10 +58,10 @@ type Props = {
 }
 
 const IMAGES = [
-    "/assets/GfGkADagM4KEibNcIiRUWlfrR0.jpg",
-    "/assets/aNsAT3jCvt4zglbWCUoFe33Q.jpg",
-    "/assets/BYnxEV1zjYb9bhWh1IwBZ1ZoS60.jpg",
-    "/assets/2uTNEj5aTl2K3NJaEFWMbnrA.jpg",
+    assetUrl("assets/GfGkADagM4KEibNcIiRUWlfrR0.jpg"),
+    assetUrl("assets/aNsAT3jCvt4zglbWCUoFe33Q.jpg"),
+    assetUrl("assets/BYnxEV1zjYb9bhWh1IwBZ1ZoS60.jpg"),
+    assetUrl("assets/2uTNEj5aTl2K3NJaEFWMbnrA.jpg"),
 ]
 
 const DEFAULT_SLIDES: Slide[] = [

@@ -1,3 +1,5 @@
+import { assetUrl } from "./assetManifest"
+
 export const NAV_ITEMS = [
   { eyebrow: "01", title: "ABOUT ME", href: "/", anchor: "about" },
   { eyebrow: "02", title: "SELECTED CASES", href: "/", anchor: "cases" },
@@ -41,7 +43,7 @@ export const SELECTED_CASES_SLIDES = [
     link: "/case-1",
     newTab: false,
     image: {
-      src: "/assets/gXeNknBt5FM6GpYC1SUe2bOFySk.png",
+      src: assetUrl("assets/gXeNknBt5FM6GpYC1SUe2bOFySk.png"),
       alt: "CoDoctor case study preview",
     },
   },
@@ -53,7 +55,7 @@ export const SELECTED_CASES_SLIDES = [
     link: "/case-2",
     newTab: false,
     image: {
-      src: "/assets/vLS9MvWGSsKSRoaiWjH2yvX0jDA.png",
+      src: assetUrl("assets/vLS9MvWGSsKSRoaiWjH2yvX0jDA.png"),
       alt: "Happy Senior case study preview",
     },
   },
@@ -65,7 +67,7 @@ export const SELECTED_CASES_SLIDES = [
     link: "/case-3",
     newTab: false,
     image: {
-      src: "/assets/qZKVaHABSGXlOT3PJWnnK7RAcQ.png",
+      src: assetUrl("assets/qZKVaHABSGXlOT3PJWnnK7RAcQ.png"),
       alt: "Anime Cell case study preview",
     },
   },
@@ -74,28 +76,28 @@ export const SELECTED_CASES_SLIDES = [
 export const SERVICES_CARDS = [
   {
     title: "UI/UX DESIGN",
-    image: { src: "/assets/HN0ogD9p1qzSsuaN7BZk1sfDT0.png", alt: "UI/UX Design" },
+    image: { src: assetUrl("assets/HN0ogD9p1qzSsuaN7BZk1sfDT0.png"), alt: "UI/UX Design" },
     textFormat: "list",
     description:
       "End-to-end MVP design for startups, SaaS, and complex digital systems; User flow architecture and modular screen states; Data visualization, interactive dashboards, and translation of complex algorithms into intuitive workflows; Scalable Figma design systems (tokens, grids, component libraries) to accelerate front-end development; Rapid interactive prototyping and responsive web design; Accessible interface design compliant with WCAG/a11y standards",
   },
   {
     title: "UX RESEARCH & AUDITS",
-    image: { src: "/assets/xfvR8MwedR3wunNy5O6ahTB0U.png", alt: "UX Research & Audits" },
+    image: { src: assetUrl("assets/xfvR8MwedR3wunNy5O6ahTB0U.png"), alt: "UX Research & Audits" },
     textFormat: "list",
     description:
       "UX audits of existing products to identify friction points in user flows; A/B testing of interface variations to increase conversion rates and improve clarity; Usability and responsive testing across mobile and desktop devices",
   },
   {
     title: "VISUAL & AI PRODUCTION",
-    image: { src: "/assets/O40FzdZbDv7rXU95PHQlQIfZur8.png", alt: "Visual & AI Production" },
+    image: { src: assetUrl("assets/O40FzdZbDv7rXU95PHQlQIfZur8.png"), alt: "Visual & AI Production" },
     textFormat: "list",
     description:
       "Promotional materials, print assets, and web graphics with consistent brand styling; Interactive graphic elements and motion design; AI-assisted visual content generation and production",
   },
   {
     title: "PITCH PRESENTATION",
-    image: { src: "/assets/archznaSOGRnLUwrfI5FT5SZPo.png", alt: "Pitch Presentation" },
+    image: { src: assetUrl("assets/archznaSOGRnLUwrfI5FT5SZPo.png"), alt: "Pitch Presentation" },
     textFormat: "list",
     description:
       "Investor pitch decks and partner demonstration presentations; Packaging complex product logic and diagnostic algorithms into clear visual slides and interactive prototypes",

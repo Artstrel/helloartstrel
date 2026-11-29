@@ -98,7 +98,7 @@ function githubPagesMultiRoutePlugin(): Plugin {
 }
 
 export default defineConfig({
-    base: "/",
+    base: "/helloartstrel/",
     plugins: [react(), githubPagesMultiRoutePlugin()],
     build: {
         outDir: "dist",
