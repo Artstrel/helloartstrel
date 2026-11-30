@@ -2098,13 +2098,13 @@ const CSS = `
 .fffp-compact .fffp-bottom { flex-direction: column; align-items: flex-start; }
 .fffp-compact.fffp-center .fffp-bottom { align-items: center; }
 @container (max-width: 768px) {
-.fffp-auto .fffp-in { padding-left: calc(var(--fffp-pad-x) * 0.5); padding-right: calc(var(--fffp-pad-x) * 0.5); }
+.fffp-auto .fffp-in { padding-left: var(--gutter-mobile, 16px); padding-right: var(--gutter-mobile, 16px); }
 }
 @container (max-width: 759px) {
 .fffp-auto .fffp-cols { grid-template-columns: repeat(var(--fffp-n2), minmax(0, 1fr)); }
 }
 @container (max-width: 599px) {
-.fffp-auto .fffp-in { padding: calc(var(--fffp-pad-y) * 0.5) calc(var(--fffp-pad-x) * 0.5); }
+.fffp-auto .fffp-in { padding: calc(var(--fffp-pad-y) * 0.5) var(--gutter-mobile, 16px); }
 .fffp-auto .fffp-cols { gap: 28px 24px; }
 .fffp-auto .fffp-brand { margin: 0 0 28px; }
 .fffp-auto .fffp-rule { margin: 32px 0 0; }

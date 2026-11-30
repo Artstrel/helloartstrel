@@ -77,7 +77,7 @@
   --container-max: 1440px;
   --gutter-desktop: 64px;
   --gutter-tablet: 64px;
-  --gutter-mobile: 32px;
+  --gutter-mobile: 16px;
   --nav-height: 72px;
   --reading-measure: 68ch;
 }

@@ -796,7 +796,9 @@ export default function CinemaCarousel(props: Props) {
     )
 
     const mobile = width <= 768
-    const insetX = mobile ? Math.min(padding, 32) : padding
+    const insetX = mobile ? Math.min(padding, 16) : padding
+    const insetTop = mobile ? Math.min(paddingTop, 64) : paddingTop
+    const insetBottom = mobile ? Math.min(paddingBottom, 24) : paddingBottom
     const contentPadding = mobile ? Math.min(cardPadding, 20) : cardPadding
     const cardGap = mobile ? Math.min(gap, 6) : gap
     const cardRadius = mobile ? Math.min(radius, 14) : radius
@@ -985,8 +987,8 @@ export default function CinemaCarousel(props: Props) {
                     width: "100%",
                     minWidth: 0,
                     boxSizing: "border-box",
-                    paddingTop: `${paddingTop}px`,
-                    paddingBottom: `${paddingBottom}px`,
+                    paddingTop: `${insetTop}px`,
+                    paddingBottom: `${insetBottom}px`,
                     paddingLeft: `${insetX}px`,
                     paddingRight: `${insetX}px`,
                     background,

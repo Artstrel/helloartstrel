@@ -1278,7 +1278,7 @@ export default function IndexNav(props: Props) {
                     alignItems: "center",
                     justifyContent: "space-between",
                     minHeight: navHeight,
-                    padding: `20px ${isMobile ? Math.min(navPaddingX, 32) : navPaddingX}px`,
+                    padding: `20px ${isMobile ? Math.min(navPaddingX, 16) : navPaddingX}px`,
                     boxSizing: "border-box",
                     backgroundColor: "transparent",
                     pointerEvents: "auto",
@@ -1389,7 +1389,7 @@ export default function IndexNav(props: Props) {
                             width: "100%",
                             margin: "auto 0",
                             padding: isMobile
-                                ? `96px ${Math.min(menuPaddingX, 32)}px 48px`
+                                ? `96px ${Math.min(menuPaddingX, 16)}px 48px`
                                 : `100px ${menuPaddingX}px`,
                             boxSizing: "border-box",
                             display: "flex",
