@@ -1403,7 +1403,7 @@ export default function IndexNav(props: Props) {
                                 color: mutedColor,
                                 fontSize: 14,
                                 margin: isMobile ? "0 0 20px 0" : "0 0 28px 0",
-                                paddingLeft: itemPaddingX,
+                                paddingLeft: isMobile ? 0 : itemPaddingX,
                                 opacity: isOpen ? 1 : 0,
                                 willChange: isAnimating
                                     ? "transform, opacity"
@@ -1444,7 +1444,7 @@ export default function IndexNav(props: Props) {
                                         }
                                         className={`${idBase}-item-fill`}
                                         style={{
-                                            padding: `${itemPaddingY}px ${itemPaddingX}px`,
+                                            padding: `${itemPaddingY}px ${isMobile ? 0 : itemPaddingX}px`,
                                             gridTemplateColumns: isMobile
                                                 ? "1fr"
                                                 : "190px minmax(0, 1fr)",
