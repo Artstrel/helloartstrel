@@ -116,7 +116,8 @@ type FormPhase =
     | "delivered"
 
 const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit"
-const HCAPTCHA_SCRIPT_SRC = "https://js.hcaptcha.com/1/api.js?render=explicit"
+const HCAPTCHA_ONLOAD_CALLBACK = "__dtfHCaptchaOnLoad"
+const HCAPTCHA_SCRIPT_SRC = `https://js.hcaptcha.com/1/api.js?render=explicit&onload=${HCAPTCHA_ONLOAD_CALLBACK}`
 const HCAPTCHA_BASE_WIDTH = 303
 const HCAPTCHA_BASE_HEIGHT = 78
 const COOLDOWN_STORAGE_KEY = "dtf_last_submit_ts"
@@ -139,38 +140,53 @@ function getHCaptcha(): HCaptchaAPI | undefined {
     return (window as unknown as { hcaptcha?: HCaptchaAPI }).hcaptcha
 }
 
+let hcaptchaReady = false
 let hcaptchaLoadPromise: Promise<HCaptchaAPI> | null = null
 
 function loadHCaptchaScript(): Promise<HCaptchaAPI> {
-    const existing = getHCaptcha()
-    if (existing && typeof existing.render === "function") {
-        return Promise.resolve(existing)
+    if (hcaptchaReady) {
+        const existing = getHCaptcha()
+        if (existing && typeof existing.render === "function") {
+            return Promise.resolve(existing)
+        }
     }
 
     if (hcaptchaLoadPromise) return hcaptchaLoadPromise
 
     hcaptchaLoadPromise = new Promise<HCaptchaAPI>((resolve, reject) => {
-        if (typeof document === "undefined") {
+        if (typeof document === "undefined" || typeof window === "undefined") {
+            hcaptchaLoadPromise = null
             reject(new Error("Document is not available"))
             return
         }
 
-        const waitForApi = () => {
-            const started = Date.now()
-            const poll = () => {
-                const api = getHCaptcha()
-                if (api && typeof api.render === "function") {
-                    resolve(api)
-                    return
-                }
-                if (Date.now() - started > 8000) {
-                    hcaptchaLoadPromise = null
-                    reject(new Error("hCaptcha initialization timeout"))
-                    return
-                }
-                window.setTimeout(poll, 60)
+        const win = window as unknown as Record<string, unknown>
+
+        const cleanupCallback = () => {
+            try {
+                delete win[HCAPTCHA_ONLOAD_CALLBACK]
+            } catch {
+                win[HCAPTCHA_ONLOAD_CALLBACK] = undefined
             }
-            poll()
+        }
+
+        const timeoutId = window.setTimeout(() => {
+            cleanupCallback()
+            hcaptchaLoadPromise = null
+            reject(new Error("hCaptcha initialization timeout"))
+        }, 10000)
+
+        win[HCAPTCHA_ONLOAD_CALLBACK] = () => {
+            window.clearTimeout(timeoutId)
+            cleanupCallback()
+            const api = getHCaptcha()
+            if (api && typeof api.render === "function") {
+                hcaptchaReady = true
+                resolve(api)
+                return
+            }
+            hcaptchaLoadPromise = null
+            reject(new Error("hCaptcha API unavailable after onload"))
         }
 
         const existingScript = document.querySelector<HTMLScriptElement>(
@@ -178,7 +194,6 @@ function loadHCaptchaScript(): Promise<HCaptchaAPI> {
         )
 
         if (existingScript) {
-            waitForApi()
             return
         }
 
@@ -186,8 +201,10 @@ function loadHCaptchaScript(): Promise<HCaptchaAPI> {
         script.src = HCAPTCHA_SCRIPT_SRC
         script.async = true
         script.defer = true
-        script.onload = waitForApi
         script.onerror = () => {
+            window.clearTimeout(timeoutId)
+            cleanupCallback()
+            script.remove()
             hcaptchaLoadPromise = null
             reject(new Error("Failed to load hCaptcha script"))
         }
@@ -715,6 +732,11 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
 
         if (nextErrors.name || nextErrors.email || nextErrors.request) {
             setErrors(nextErrors)
+            const missing: string[] = []
+            if (nextErrors.name) missing.push("name (min 2 chars)")
+            if (nextErrors.email) missing.push("valid email")
+            if (nextErrors.request) missing.push("request (min 3 chars)")
+            setSubmitError(`Please enter: ${missing.join(", ")}.`)
             return
         }
 
@@ -1054,7 +1076,7 @@ export default function DesignTaskForm(props: DesignTaskFormProps) {
                             value={honeypotWebsite}
                             onChange={(e) => setHoneypotWebsite(e.target.value)}
                             tabIndex={-1}
-                            autoComplete="new-password"
+                            autoComplete="off"
                         />
                     </div>
 
